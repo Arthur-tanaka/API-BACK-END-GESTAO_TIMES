@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from rest_framework.serializers import ModelSerializer
 from tarefas.models import Tarefas
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from times.models import Participante
 
 class TarefasSerializer(serializers.ModelSerializer):
@@ -18,7 +18,7 @@ class TarefasSerializer(serializers.ModelSerializer):
             time=time,
             papel=Participante.Tipo_usuario.GERENTE,
         ).exists():
-            raise ValidationError({'time': 'Você precisa ser gerente deste time.'})
+            raise PermissionDenied('Você precisa ser gerente deste time.')
 
         if time and responsavel and not Participante.objects.filter(
             usuario=responsavel,
