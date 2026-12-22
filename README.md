@@ -2,19 +2,21 @@
 
 API REST desenvolvida com Django e Django REST Framework para gerenciamento de times e tarefas, com controle de acesso baseado em papéis (RBAC).
 
-🔗 **Deploy:** [api-back-end-gestao-times-1.onrender.com](https://api-back-end-gestao-times-1.onrender.com/)
+🔗 **Aplicação (front-end):** [api-back-end-gestao-times-1.onrender.com](https://api-back-end-gestao-times-1.onrender.com/)
+
+🔗 **API:** `https://api-back-end-gestao-times.onrender.com` (use os endpoints abaixo; a raiz `/` não tem página)
 
 > ⚠️ A aplicação está hospedada no plano gratuito do Render, que hiberna após períodos de inatividade. A primeira requisição pode levar até 50 segundos para responder.
 
 ## 📋 Sobre o projeto
 
-O sistema permite que usuários criem times, convidem participantes e gerenciem tarefas, com regras de negócio que diferenciam o que **gerentes** e **membros** podem fazer dentro de um time.
+O sistema permite que usuários criem times, adicionem participantes e gerenciem tarefas, com regras de negócio que diferenciam o que **gerentes** e **membros** podem fazer dentro de um time.
 
 Principais decisões de modelagem:
 
 - O papel do usuário (gerente ou membro) não é um atributo fixo dele, mas sim da sua **participação em um time específico** — um mesmo usuário pode ser gerente em um time e membro em outro.
 - Ao criar um time, o criador se torna automaticamente seu gerente.
-- Apenas gerentes podem criar, editar e excluir tarefas; membros têm acesso somente leitura.
+- Apenas gerentes podem editar e excluir o time, adicionar participantes e criar, editar e excluir tarefas; membros têm acesso somente leitura.
 
 ## 🛠️ Tecnologias
 
@@ -25,15 +27,18 @@ Principais decisões de modelagem:
 - **pytest** / **pytest-django**
 - **python-decouple** + **dj-database-url** (configuração de ambiente)
 - **Gunicorn** (servidor WSGI)
+- **JavaScript** / **Vite** (front-end)
 - **Render** (deploy)
 
 ## 🔐 Autenticação
 
-A API utiliza autenticação via JWT. Após o registro, o usuário obtém um par de tokens (`access` e `refresh`) que devem ser enviados no header das requisições autenticadas:
+A API utiliza autenticação via JWT. Após criar a conta em `/users/register/`, faça login em `/users/token/` com `username` e `password` para obter os tokens `access` e `refresh`. Envie o `access` no header das requisições autenticadas:
 
 ```
 Authorization: Bearer <access_token>
 ```
+
+Quando o `access` expirar, envie o `refresh` no corpo de `/users/token/refresh/` para obter um novo.
 
 ## 📌 Endpoints principais
 
@@ -44,6 +49,7 @@ Authorization: Bearer <access_token>
 | POST   | `/users/register/`      | Cria um novo usuário                |
 | POST   | `/users/token/`         | Login (retorna access + refresh)    |
 | POST   | `/users/token/refresh/` | Renova o token de acesso            |
+| GET    | `/users/me/`            | Dados do usuário autenticado        |
 
 ### Times
 
@@ -51,10 +57,11 @@ Authorization: Bearer <access_token>
 |--------|---------------------------------------------|---------------------------------------------|-------------------|
 | GET    | `/times/times`                              | Lista os times do usuário autenticado       | Autenticado       |
 | POST   | `/times/times`                              | Cria um time (criador se torna gerente)     | Autenticado       |
-| GET    | `/times/times/{id}`                         | Detalha um time                             | Autenticado       |
-| PATCH  | `/times/times/{id}`                         | Atualiza um time                            | Autenticado       |
-| DELETE | `/times/times/{id}`                         | Remove um time                              | Autenticado       |
-| POST   | `/times/times/{id}/adicionar_participante`  | Adiciona um participante ao time            | Gerente do time   |
+| GET    | `/times/times/{id}`                         | Detalha um time                             | Membro ou gerente do time |
+| PATCH  | `/times/times/{id}`                         | Atualiza um time                            | Gerente do time   |
+| DELETE | `/times/times/{id}`                         | Remove um time                              | Gerente do time   |
+| POST   | `/times/times/{id}/adicionar_participante`  | Adiciona um participante ao time (corpo: `{"username": "..."}`) | Gerente do time   |
+| GET    | `/times/times/{id}/participantes`           | Lista os participantes e seus papéis        | Membro ou gerente do time |
 
 ### Tarefas
 
@@ -80,6 +87,7 @@ O projeto conta com testes automatizados usando `pytest`, cobrindo os fluxos cr�
 - Usuário não autenticado não pode criar times
 - Membro não pode criar tarefas
 - Gerente pode criar tarefas
+- Gerente pode adicionar participantes, editar e excluir o time; membro não pode
 
 ```bash
 pytest

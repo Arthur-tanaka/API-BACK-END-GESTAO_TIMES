@@ -63,3 +63,43 @@ class TestTimes(TestCase):
             'prazo':'2027-06-20'
         })
         self.assertEqual(response.status_code, 201)
+
+    # Gerente consegue adicionar um participante, que entra como membro
+    def test_gerente_adiciona_participante(self):
+        novo = User.objects.create_user(username='novo_membro', password='testesenha')
+        self.client.force_authenticate(user=self.usuario2)
+        response = self.client.post(
+            f'/times/times/{self.time.id}/adicionar_participante',
+            {'username': 'novo_membro'},
+        )
+        self.assertEqual(response.status_code, 201)
+        participante = Participante.objects.get(usuario=novo, time=self.time)
+        self.assertEqual(participante.papel, Participante.Tipo_usuario.MEMBRO)
+
+    # Membro não pode adicionar participantes
+    def test_membro_nao_adiciona_participante(self):
+        User.objects.create_user(username='novo_membro', password='testesenha')
+        self.client.force_authenticate(user=self.usuario)
+        response = self.client.post(
+            f'/times/times/{self.time.id}/adicionar_participante',
+            {'username': 'novo_membro'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+    # Gerente consegue editar e excluir o time
+    def test_gerente_edita_e_exclui_time(self):
+        self.client.force_authenticate(user=self.usuario2)
+        url = f'/times/times/{self.time.id}'
+        response = self.client.patch(url, {'descricao': 'Novo nome'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['descricao'], 'Novo nome')
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertFalse(Time.objects.filter(id=self.time.id).exists())
+
+    # Membro não pode editar nem excluir o time
+    def test_membro_nao_edita_nem_exclui_time(self):
+        self.client.force_authenticate(user=self.usuario)
+        url = f'/times/times/{self.time.id}'
+        self.assertEqual(self.client.patch(url, {'descricao': 'X'}).status_code, 403)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.assertTrue(Time.objects.filter(id=self.time.id).exists())

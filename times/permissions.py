@@ -1,4 +1,4 @@
-from times.models import Participante
+from times.models import Participante, Time
 from rest_framework.permissions import BasePermission, SAFE_METHODS, IsAuthenticated
 
 class IsGerenteOrReadOnly(BasePermission):
@@ -8,7 +8,9 @@ class IsGerenteOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
             return True
-        time = getattr(obj, 'time', obj)
+        # Time também tem um atributo `time` (relação reversa de Tarefas.time),
+        # por isso é preciso checar o tipo em vez de usar getattr.
+        time = obj if isinstance(obj, Time) else obj.time
         return Participante.objects.filter(
             usuario=request.user,
             time=time,
